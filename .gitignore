@@ -1,0 +1,7 @@
+data/
+*.aof
+*.rdb
+nodes.conf
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,136 @@
+version: '3.8'
+
+services:
+  redis-m1:
+    image: redis:7.4-alpine
+    container_name: redis-m1
+    command: redis-server /usr/local/etc/redis/redis.conf
+    ports:
+      - "7001:7001"
+      - "17001:17001"
+    volumes:
+      - ./data/m1:/data
+      - ./conf/m1.conf:/usr/local/etc/redis/redis.conf:ro
+    networks:
+      redis-net:
+        ipv4_address: 172.30.0.11
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7001", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  redis-m2:
+    image: redis:7.4-alpine
+    container_name: redis-m2
+    command: redis-server /usr/local/etc/redis/redis.conf
+    ports:
+      - "7002:7002"
+      - "17002:17002"
+    volumes:
+      - ./data/m2:/data
+      - ./conf/m2.conf:/usr/local/etc/redis/redis.conf:ro
+    networks:
+      redis-net:
+        ipv4_address: 172.30.0.12
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7002", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  redis-m3:
+    image: redis:7.4-alpine
+    container_name: redis-m3
+    command: redis-server /usr/local/etc/redis/redis.conf
+    ports:
+      - "7003:7003"
+      - "17003:17003"
+    volumes:
+      - ./data/m3:/data
+      - ./conf/m3.conf:/usr/local/etc/redis/redis.conf:ro
+    networks:
+      redis-net:
+        ipv4_address: 172.30.0.15
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7003", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  redis-r1:
+    image: redis:7.4-alpine
+    container_name: redis-r1
+    command: redis-server /usr/local/etc/redis/redis.conf
+    ports:
+      - "7004:7004"
+      - "17004:17004"
+    volumes:
+      - ./data/r1:/data
+      - ./conf/r1.conf:/usr/local/etc/redis/redis.conf:ro
+    networks:
+      redis-net:
+        ipv4_address: 172.30.0.13
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7004", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  redis-r2:
+    image: redis:7.4-alpine
+    container_name: redis-r2
+    command: redis-server /usr/local/etc/redis/redis.conf
+    ports:
+      - "7005:7005"
+      - "17005:17005"
+    volumes:
+      - ./data/r2:/data
+      - ./conf/r2.conf:/usr/local/etc/redis/redis.conf:ro
+    networks:
+      redis-net:
+        ipv4_address: 172.30.0.14
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7005", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  redis-r3:
+    image: redis:7.4-alpine
+    container_name: redis-r3
+    command: redis-server /usr/local/etc/redis/redis.conf
+    ports:
+      - "7006:7006"
+      - "17006:17006"
+    volumes:
+      - ./data/r3:/data
+      - ./conf/r3.conf:/usr/local/etc/redis/redis.conf:ro
+    networks:
+      redis-net:
+        ipv4_address: 172.30.0.16
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "7006", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  cluster-init:
+    image: redis:7.4-alpine
+    command: sh -c "sleep 60 && echo yes | redis-cli --cluster create 172.30.0.11:7001 172.30.0.12:7002 172.30.0.15:7003 172.30.0.13:7004 172.30.0.14:7005 172.30.0.16:7006 --cluster-replicas 1 --cluster-yes && echo 'Cluster created OK'"
+    depends_on:
+      redis-m1: { condition: service_healthy }
+      redis-m2: { condition: service_healthy }
+      redis-m3: { condition: service_healthy }
+      redis-r1: { condition: service_healthy }
+      redis-r2: { condition: service_healthy }
+      redis-r3: { condition: service_healthy }
+    networks:
+      - redis-net
+
+networks:
+  redis-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
